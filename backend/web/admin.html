@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>APEX Admin</title>
+  <style>
+    body { font-family: Arial, sans-serif; margin:0; background:#020617; color:white; }
+    .wrap { max-width:1000px; margin:auto; padding:36px 20px; }
+    .card { background:#111827; border:1px solid #334155; padding:22px; border-radius:16px; margin:16px 0; }
+    input, button { box-sizing:border-box; padding:12px; margin:6px 0; width:100%; border-radius:8px; border:0; }
+    button { background:#16a34a; color:white; font-weight:bold; cursor:pointer; }
+    .danger { background:#dc2626; }
+    pre { background:#0f172a; padding:16px; border-radius:12px; overflow:auto; }
+    a { color:#93c5fd; }
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <h1>APEX Admin</h1>
+  <p><a href="/">사용자 페이지로 이동</a></p>
+
+  <div class="card">
+    <h2>관리자 로그인</h2>
+    <input id="email" value="admin@apex.local">
+    <input id="password" value="ChangeMe123!" type="password">
+    <button onclick="login()">관리자 로그인</button>
+  </div>
+
+  <div class="card">
+    <h2>초대코드 생성</h2>
+    <button onclick="createInvite()">초대코드 생성</button>
+  </div>
+
+  <div class="card">
+    <h2>사용자 관리</h2>
+    <button onclick="loadUsers()">사용자 목록 새로고침</button>
+    <pre id="output">결과가 여기에 표시됩니다.</pre>
+  </div>
+</div>
+
+<script>
+let token = localStorage.getItem("admin_token") || "";
+
+function show(data) {
+  document.getElementById("output").textContent = JSON.stringify(data, null, 2);
+}
+
+async function login() {
+  const form = new FormData();
+  form.append("email", document.getElementById("email").value);
+  form.append("password", document.getElementById("password").value);
+  const res = await fetch("/api/login", { method:"POST", body:form });
+  const data = await res.json();
+  if (data.access_token) {
+    token = data.access_token;
+    localStorage.setItem("admin_token", token);
+  }
+  show(data);
+}
+
+async function api(url, options={}) {
+  options.headers = Object.assign({}, options.headers || {}, { Authorization: "Bearer " + token });
+  const res = await fetch(url, options);
+  return await res.json();
+}
+
+async function createInvite() {
+  show(await api("/api/admin/invite", { method:"POST" }));
+}
+
+async function loadUsers() {
+  const users = await api("/api/admin/users");
+  show(users);
+}
+
+async function approveUser(id) {
+  show(await api(`/api/admin/users/${id}/approve`, { method:"POST" }));
+}
+
+async function disableUser(id) {
+  show(await api(`/api/admin/users/${id}/disable`, { method:"POST" }));
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Project APEX Private Alpha</title>
+  <style>
+    body { font-family: Arial, sans-serif; margin:0; background:#0f172a; color:white; }
+    .wrap { max-width:900px; margin:auto; padding:36px 20px; }
+    .card { background:#111827; border:1px solid #334155; padding:22px; border-radius:16px; margin:16px 0; }
+    input, button { box-sizing:border-box; padding:12px; margin:6px 0; width:100%; border-radius:8px; border:0; }
+    button { background:#2563eb; color:white; font-weight:bold; cursor:pointer; }
+    a { color:#93c5fd; }
+    pre { background:#020617; padding:16px; border-radius:12px; overflow:auto; }
+    .muted { color:#94a3b8; }
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Project APEX</h1>
+  <p class="muted">Private Alpha — 승인된 사용자만 접속할 수 있는 퀀트 투자 플랫폼</p>
+  <p><a href="/admin">관리자 페이지로 이동</a></p>
+
+  <div class="card">
+    <h2>회원가입</h2>
+    <input id="regEmail" placeholder="email">
+    <input id="regPass" placeholder="password" type="password">
+    <input id="invite" placeholder="invite code">
+    <button onclick="register()">회원가입 요청</button>
+  </div>
+
+  <div class="card">
+    <h2>로그인</h2>
+    <input id="loginEmail" placeholder="email">
+    <input id="loginPass" placeholder="password" type="password">
+    <button onclick="login()">로그인</button>
+  </div>
+
+  <div class="card">
+    <h2>내 포트폴리오</h2>
+    <button onclick="getPortfolio()">조회</button>
+    <pre id="output">결과가 여기에 표시됩니다.</pre>
+  </div>
+</div>
+
+<script>
+let token = localStorage.getItem("token") || "";
+
+async function postForm(url, values) {
+  const form = new FormData();
+  Object.entries(values).forEach(([k,v]) => form.append(k, v));
+  const res = await fetch(url, { method:"POST", body:form });
+  return await res.json();
+}
+
+function show(data) {
+  document.getElementById("output").textContent = JSON.stringify(data, null, 2);
+}
+
+async function register() {
+  show(await postForm("/api/register", {
+    email: document.getElementById("regEmail").value,
+    password: document.getElementById("regPass").value,
+    invite_code: document.getElementById("invite").value
+  }));
+}
+
+async function login() {
+  const data = await postForm("/api/login", {
+    email: document.getElementById("loginEmail").value,
+    password: document.getElementById("loginPass").value
+  });
+  if (data.access_token) {
+    token = data.access_token;
+    localStorage.setItem("token", token);
+  }
+  show(data);
+}
+
+async function getPortfolio() {
+  const res = await fetch("/api/portfolio", {
+    headers: { Authorization: "Bearer " + token }
+  });
+  show(await res.json());
+}
+</script>
+</body>
+</html>
